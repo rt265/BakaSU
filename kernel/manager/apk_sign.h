@@ -18,6 +18,4 @@ bool ksu_get_manager_apk_info(char *path, struct ksu_manager_apk_info *info);
 bool ksu_manager_apk_matches_executable(const char *path, struct file *executable);
 int get_pkg_from_apk_path(char *pkg, const char *path);
 
-bool is_dynamic_manager_apk(char *path, int *signature_index);
-
 #endif

@@ -13,6 +13,9 @@
 #include <linux/kernel.h> // for container_of in UL
 #include <linux/mutex.h>
 #include <linux/task_work.h>
+#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
+#include <linux/susfs.h>
+#endif
 
 #include "policy/allowlist.h"
 #include "manager/apk_sign.h"
@@ -22,9 +25,6 @@
 #include "compat/kernel_compat.h"
 #include "feature/dynamic_manager.h"
 #include "feature/finasu_dynamic_manager.h"
-#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
-#include <linux/susfs.h>
-#endif
 
 #define SYSTEM_PACKAGES_LIST_PATH "/data/system/packages.list"
 #define SYSTEM_PACKAGES_LIST_TMP_PATH "/data/system/packages.list.tmp"
@@ -151,7 +151,35 @@ FILLDIR_RETURN_TYPE my_actor(MY_ACTOR_CTX_ARG, const char *name, int namelen, lo
 
     // now put this on candidate_path
     if (d_type == DT_REG && namelen == 8 && !memcmp(name, "base.apk", 8)) {
+#ifndef CONFIG_KSU_MULTI_MANAGER_SUPPORT
+        char path[DATA_PATH_LEN];
+        char pkg[KSU_MAX_PACKAGE_NAME];
+
+        // build path first
+        snprintf(path, sizeof(path), "%s/%.*s", my_ctx->parent_dir, namelen, name);
+
+        // extract package name from path
+        if (get_pkg_from_apk_path(pkg, path) < 0) {
+            pr_err("Failed to get package name from apk path: %s\n", path);
+            return FILLDIR_ACTOR_CONTINUE;
+        }
+
+        // always allow these packages
+        if (!strcmp(pkg, "com.resukisu.resukisu") || !strcmp(pkg, "com.resukisu.resukisu.dev"))
+            goto write_candidate_path;
+
+#ifdef KSU_MANAGER_PACKAGE
+        // PR build
+        if (!strcmp(pkg, KSU_MANAGER_PACKAGE))
+            goto write_candidate_path;
+#endif
+
+        return FILLDIR_ACTOR_CONTINUE;
+    write_candidate_path:
+        strscpy(candidate_path, path, DATA_PATH_LEN);
+#else
         snprintf(candidate_path, DATA_PATH_LEN, "%s/%.*s", my_ctx->parent_dir, namelen, name);
+#endif
     }
 
     return FILLDIR_ACTOR_CONTINUE;
@@ -227,16 +255,15 @@ static int search_manager(const char *path, int depth, struct list_head *uid_dat
 
             iterate_dir(file, &ctx.ctx);
             filp_close(file, NULL);
-
-            // ^ oh so thats the issue!
-            // we were calling is_manager_apk inside iterate_dir
-            // now we defer file opens after iterate_dir
-            // this way we dont open apks while inside that
             if (!strstarts(candidate_path, "/data/ap"))
                 goto skip_iterate;
 
             bool is_manager = ksu_get_manager_apk_info(candidate_path, &info);
+#ifdef CONFIG_KSU_MULTI_MANAGER_SUPPORT
             pr_info("Found new base.apk at path: %s, is_manager: %d\n", candidate_path, is_manager);
+#else
+            pr_info("Found manager base.apk at path: %s, is_manager: %d\n", candidate_path, is_manager);
+#endif
 
             if (likely(!is_manager))
                 goto skip_iterate;
@@ -424,6 +451,10 @@ out:
 #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
     susfs_parse_priority_app_strings();
 #endif
+#ifdef CONFIG_KSU_SUSFS_SUS_PATH
+    // Renew the sus path uid bitmap filter
+    susfs_parse_sus_path_app_strings();
+#endif // #ifdef CONFIG_KSU_SUSFS_SUS_PATH
     mutex_unlock(&throne_scan_mutex);
 }
 

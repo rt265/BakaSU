@@ -8,8 +8,9 @@
 #include <linux/poll.h>
 #include <linux/slab.h>
 #include <linux/uaccess.h>
-#include <linux/version.h>
+#include <linux/vmalloc.h>
 
+#include "compat/kernel_compat.h"
 #include "policy/allowlist.h"
 #include "policy/uid_policy.h"
 #include "uapi/supercall.h"
@@ -39,13 +40,6 @@ void ksu_uid_policy_notify(void)
     wake_up_interruptible_poll(&policy_wait, EPOLLIN | EPOLLRDNORM);
 }
 
-void ksu_uid_policy_notify_change(void)
-{
-    atomic64_inc(&policy_generation);
-    smp_wmb();
-    wake_up_interruptible_poll(&policy_wait, EPOLLIN | EPOLLRDNORM);
-}
-
 int ksu_uid_policy_get_snapshot(void __user *arg)
 {
     struct ksu_get_uid_policy_snapshot_cmd cmd;
@@ -61,18 +55,18 @@ int ksu_uid_policy_get_snapshot(void __user *arg)
     /* The profile table has at most U16_MAX entries. Bound user allocations. */
     capacity = min_t(u32, cmd.capacity, U16_MAX);
     if (capacity) {
-        entries = kvmalloc_array(capacity, sizeof(*entries), GFP_KERNEL);
+        entries = vmalloc(capacity * sizeof(*entries));
         if (!entries)
             return -ENOMEM;
     }
 
     ret = ksu_get_uid_policy_snapshot(&cmd, entries);
-    if (!ret && cmd.count && copy_to_user(u64_to_user_ptr(cmd.entries), entries, cmd.count * sizeof(*entries)))
+    if (!ret && cmd.count && copy_to_user((void __user *)(uintptr_t)cmd.entries, entries, cmd.count * sizeof(*entries)))
         ret = -EFAULT;
     if ((!ret || ret == -ENOSPC) && copy_to_user(arg, &cmd, sizeof(cmd)))
         ret = -EFAULT;
 
-    kvfree(entries);
+    vfree(entries);
     return ret;
 }
 
@@ -125,11 +119,8 @@ out:
     return ret;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 16, 0)
-static __poll_t uid_policy_poll(struct file *file, poll_table *wait)
-#else
+// typedef unsigned __bitwise __poll_t;
 static unsigned __bitwise uid_policy_poll(struct file *file, poll_table *wait)
-#endif
 {
     struct uid_policy_reader *reader = file->private_data;
 

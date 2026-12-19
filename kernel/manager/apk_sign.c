@@ -278,8 +278,8 @@ static bool executable_matches_range(struct file *fp, loff_t start, loff_t size,
     while (exe_pos < size) {
         size_t count = min_t(loff_t, 4096, size - exe_pos);
 
-        if (!read_exact(fp, buf, count, &pos, end) ||
-            !read_exact(executable, buf + 4096, count, &exe_pos, size) || memcmp(buf, buf + 4096, count))
+        if (!read_exact(fp, buf, count, &pos, end) || !read_exact(executable, buf + 4096, count, &exe_pos, size) ||
+            memcmp(buf, buf + 4096, count))
             goto out;
     }
     matched = true;
@@ -289,7 +289,7 @@ out:
 }
 
 static bool executable_matches_deflated_range(struct file *fp, loff_t start, u32 compressed_size, u32 size,
-                                             struct file *executable)
+                                              struct file *executable)
 {
     z_stream stream = { 0 };
     loff_t file_size = i_size_read(file_inode(fp));
@@ -328,8 +328,8 @@ static bool executable_matches_deflated_range(struct file *fp, loff_t start, u32
         stream.avail_out = 4096;
         ret = zlib_inflate(&stream, Z_NO_FLUSH);
         count = 4096 - stream.avail_out;
-        if (count && (!read_exact(executable, buf + 8192, count, &exe_pos, size) ||
-                      memcmp(buf + 4096, buf + 8192, count)))
+        if (count &&
+            (!read_exact(executable, buf + 8192, count, &exe_pos, size) || memcmp(buf + 4096, buf + 8192, count)))
             break;
         if (ret == Z_STREAM_END) {
             matched = exe_pos == size && stream.total_in == compressed_size;
@@ -354,8 +354,8 @@ static int native_payload_uapi(struct file *fp, loff_t start, u32 compressed_siz
     int ret = -ENODATA;
 
     /* JNI metadata is small; never allocate for an entire daemon or a ZIP bomb. */
-    if (!size || size > 2 * 1024 * 1024 || compressed_size > 2 * 1024 * 1024 + 65536 ||
-        start < 0 || start > file_size || compressed_size > file_size - start)
+    if (!size || size > 2 * 1024 * 1024 || compressed_size > 2 * 1024 * 1024 + 65536 || start < 0 ||
+        start > file_size || compressed_size > file_size - start)
         return ret;
     data = kvmalloc(size, GFP_KERNEL);
     if (!data)
@@ -400,8 +400,7 @@ static bool scan_apk_native_payloads(const char *path, struct file *executable, 
         u16 name_len, compression;
         u32 size, compressed_size;
 
-        if (!read_exact(fp, &central, sizeof(central), &pos, end) ||
-            le32_to_cpu(central.signature) != 0x02014b50)
+        if (!read_exact(fp, &central, sizeof(central), &pos, end) || le32_to_cpu(central.signature) != 0x02014b50)
             break;
         name_len = le16_to_cpu(central.file_name_length);
         next = pos + name_len + le16_to_cpu(central.extra_field_length) + le16_to_cpu(central.comment_length);
@@ -409,8 +408,7 @@ static bool scan_apk_native_payloads(const char *path, struct file *executable, 
             break;
         size = le32_to_cpu(central.uncompressed_size);
         if (name_len <= sizeof(jni_prefix) - 1 + 3 || name_len >= sizeof(name) ||
-            (executable && size != i_size_read(file_inode(executable))) ||
-            !read_exact(fp, name, name_len, &pos, end) ||
+            (executable && size != i_size_read(file_inode(executable))) || !read_exact(fp, name, name_len, &pos, end) ||
             memcmp(name, jni_prefix, sizeof(jni_prefix) - 1) || memcmp(name + name_len - 3, ".so", 3)) {
             pos = next;
             continue;

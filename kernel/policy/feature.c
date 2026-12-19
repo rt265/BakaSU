@@ -38,10 +38,19 @@ static const char *const feature_names[KSU_FEATURE_SLOT_COUNT] = {
 };
 
 static const u32 feature_ids[KSU_FEATURE_SLOT_COUNT] = {
-    KSU_FEATURE_SU_COMPAT, KSU_FEATURE_KERNEL_UMOUNT, KSU_FEATURE_SULOG, KSU_FEATURE_ADB_ROOT,
-    KSU_FEATURE_SELINUX_HIDE, 5, KSU_FEATURE_SHELL_SU_ADB_ONLY,
-    KSU_FEATURE_AVC_SPOOF, KSU_FEATURE_AVC_SPOOF_FULL, KSU_FEATURE_FINASU_DYNAMIC_MANAGER,
-    KSU_FEATURE_FINASU_DYNAMIC_MANAGER_GRANTS, KSU_FEATURE_FINASU_UTS_VIEW, KSU_FEATURE_FINASU_MOUNT_VIEW_FILTER,
+    KSU_FEATURE_SU_COMPAT,
+    KSU_FEATURE_KERNEL_UMOUNT,
+    KSU_FEATURE_SULOG,
+    KSU_FEATURE_ADB_ROOT,
+    KSU_FEATURE_SELINUX_HIDE,
+    5,
+    KSU_FEATURE_SHELL_SU_ADB_ONLY,
+    KSU_FEATURE_AVC_SPOOF,
+    KSU_FEATURE_AVC_SPOOF_FULL,
+    KSU_FEATURE_FINASU_DYNAMIC_MANAGER,
+    KSU_FEATURE_FINASU_DYNAMIC_MANAGER_GRANTS,
+    KSU_FEATURE_FINASU_UTS_VIEW,
+    KSU_FEATURE_FINASU_MOUNT_VIEW_FILTER,
 };
 
 static int feature_slot(u32 feature_id)
@@ -98,8 +107,10 @@ static const struct ksu_feature_handler avc_spoof_handler = {
 #if IS_BUILTIN(CONFIG_KSU)
 static int avc_spoof_full_feature_get(u64 *value)
 {
-    *value = static_key_enabled(&susfs_is_avc_log_spoofing_enabled) &&
-        static_key_enabled(&ksu_avc_log_spoof_full_enabled) ? 1 : 0;
+    *value =
+        static_key_enabled(&susfs_is_avc_log_spoofing_enabled) && static_key_enabled(&ksu_avc_log_spoof_full_enabled) ?
+            1 :
+            0;
     return 0;
 }
 
@@ -188,8 +199,8 @@ static int force_feature_param_set(const char *val, const struct kernel_param *k
         }
 
         if (feature_ids[id] == KSU_FEATURE_AVC_SPOOF || feature_ids[id] == KSU_FEATURE_AVC_SPOOF_FULL) {
-            int other = feature_slot(feature_ids[id] == KSU_FEATURE_AVC_SPOOF ?
-                                     KSU_FEATURE_AVC_SPOOF_FULL : KSU_FEATURE_AVC_SPOOF);
+            int other = feature_slot(feature_ids[id] == KSU_FEATURE_AVC_SPOOF ? KSU_FEATURE_AVC_SPOOF_FULL :
+                                                                                KSU_FEATURE_AVC_SPOOF);
 
             if (test_bit(other, forced_mask) && forced_values[other] != value) {
                 pr_warn("feature: conflicting forced AVC modes\n");
@@ -377,7 +388,7 @@ bool ksu_feature_is_forced(u32 feature_id)
         return false;
     if (feature_id == KSU_FEATURE_AVC_SPOOF || feature_id == KSU_FEATURE_AVC_SPOOF_FULL)
         return test_bit(feature_slot(KSU_FEATURE_AVC_SPOOF), forced_mask) ||
-            test_bit(feature_slot(KSU_FEATURE_AVC_SPOOF_FULL), forced_mask);
+               test_bit(feature_slot(KSU_FEATURE_AVC_SPOOF_FULL), forced_mask);
     return test_bit(slot, forced_mask);
 }
 

@@ -75,7 +75,7 @@ static inline bool ksu_has_manager(void)
 }
 #else
 #define PER_USER_RANGE 100000
-#define KSU_INVALID_APPID ((u32)-1)
+#define KSU_INVALID_APPID ((u32) - 1)
 extern u32 ksu_last_manager_appid;
 
 void ksu_mark_manager(u32 uid);

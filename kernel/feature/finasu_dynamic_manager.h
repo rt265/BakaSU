@@ -15,14 +15,14 @@
 #define KSU_FINASU_DYNAMIC_MANAGER_CERT_MAX 1024
 
 struct ksu_finasu_dynamic_manager_sign {
-	__u32 size;
-	__u32 version_code; /* Configured APK versionCode; 0 means unknown. */
-	char hash[65];
+    __u32 size;
+    __u32 version_code; /* Configured APK versionCode; 0 means unknown. */
+    char hash[65];
 };
 
 struct ksu_finasu_dynamic_manager_cmd {
-	__u32 count;
-	__aligned_u64 signs;
+    __u32 count;
+    __aligned_u64 signs;
 };
 
 #define KSU_FINASU_DYNAMIC_MANAGER_FLAG_PRESET (1U << 0)
@@ -30,26 +30,25 @@ struct ksu_finasu_dynamic_manager_cmd {
 #define KSU_FINASU_DYNAMIC_MANAGER_FLAG_GRANTED (1U << 2)
 
 struct ksu_finasu_dynamic_manager_app {
-	__u32 appid;
-	__u32 flags;
+    __u32 appid;
+    __u32 flags;
 };
 
 struct ksu_finasu_get_dynamic_managers_cmd {
-	__u32 count; /* Input capacity; output entries written. */
-	__u32 total_count;
-	__aligned_u64 apps;
+    __u32 count; /* Input capacity; output entries written. */
+    __u32 total_count;
+    __aligned_u64 apps;
 };
 
 struct ksu_finasu_dynamic_manager_grants_cmd {
-	__u32 count;
-	__u32 reserved; /* Must be 0. */
-	__aligned_u64 appids;
+    __u32 count;
+    __u32 reserved; /* Must be 0. */
+    __aligned_u64 appids;
 };
 
 /* nr22 also has the unrelated WRITE/24-byte LOOKUP_SYMBOLS command. */
 #define KSU_FINASU_IOCTL_SET_DYNAMIC_MANAGERS _IOC(_IOC_WRITE, 'K', 22, 0)
-#define KSU_FINASU_IOCTL_GET_DYNAMIC_MANAGERS \
-	_IOWR('K', 23, struct ksu_finasu_get_dynamic_managers_cmd)
+#define KSU_FINASU_IOCTL_GET_DYNAMIC_MANAGERS _IOWR('K', 23, struct ksu_finasu_get_dynamic_managers_cmd)
 #define KSU_FINASU_IOCTL_SET_DYNAMIC_MANAGER_GRANTS _IOC(_IOC_WRITE, 'K', 24, 0)
 
 #ifdef __KERNEL__
@@ -95,8 +94,7 @@ bool ksu_finasu_dynamic_manager_version_code(u32 uid, u32 *out);
  * Query flags/versionCode are derived from this metadata and the current list.
  */
 int ksu_finasu_dynamic_manager_reset_scanned(void);
-int ksu_finasu_dynamic_manager_note_scanned(u32 appid, u8 signature_index,
-					 unsigned int size, const char *hash);
+int ksu_finasu_dynamic_manager_note_scanned(u32 appid, u8 signature_index, unsigned int size, const char *hash);
 #endif
 
 #endif /* __KSU_FINASU_DYNAMIC_MANAGER_H */

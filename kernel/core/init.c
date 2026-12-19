@@ -254,8 +254,8 @@ int __init kernelsu_init(void)
     ksu_selinux_hide_init();
     ksu_shell_su_adb_only_init();
 
-    ret = ksu_finasu_dynamic_manager_init(KSU_FEATURE_FINASU_DYNAMIC_MANAGER,
-                                        KSU_FEATURE_FINASU_DYNAMIC_MANAGER_GRANTS);
+    ret =
+        ksu_finasu_dynamic_manager_init(KSU_FEATURE_FINASU_DYNAMIC_MANAGER, KSU_FEATURE_FINASU_DYNAMIC_MANAGER_GRANTS);
     if (ret)
         pr_warn("FinaSU dynamic managers unavailable: %d\n", ret);
     ret = ksu_finasu_uts_view_init(KSU_FEATURE_FINASU_UTS_VIEW);

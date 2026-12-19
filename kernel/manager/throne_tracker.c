@@ -51,7 +51,7 @@ static void crown_manager(const char *apk, struct list_head *uid_data, const str
     list_for_each_entry (np, uid_data, list) {
         if (strncmp(np->package, pkg, KSU_MAX_PACKAGE_NAME) == 0) {
             ksu_finasu_dynamic_manager_note_scanned(np->uid % PER_USER_RANGE, info->signature_index,
-                                                   info->certificate_size, info->certificate_hash);
+                                                    info->certificate_size, info->certificate_hash);
             if (!ksu_finasu_dynamic_manager_uid_allowed(np->uid, info->signature_index))
                 break;
             pr_info("Crowning manager: %s uid=%d, signature_index=%d\n", pkg, np->uid, info->signature_index);
@@ -285,16 +285,15 @@ static int search_manager(const char *path, int depth, struct list_head *uid_dat
                 kfree(pos);
         }
     }
-out:
-    {
-        struct data_path *pos, *n;
+out: {
+    struct data_path *pos, *n;
 
-        list_for_each_entry_safe (pos, n, &data_path_list, list) {
-            list_del(&pos->list);
-            if (pos != &data)
-                kfree(pos);
-        }
+    list_for_each_entry_safe (pos, n, &data_path_list, list) {
+        list_del(&pos->list);
+        if (pos != &data)
+            kfree(pos);
     }
+}
     return matched_signature;
 }
 

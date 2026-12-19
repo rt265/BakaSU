@@ -5,6 +5,7 @@
 #include <linux/types.h>
 
 struct file;
+struct dentry;
 
 #define TRACK_THRONE_PRUNE_ONLY (1 << 0)
 #define TRACK_THRONE_FROM_RENAMEAT (1 << 1)

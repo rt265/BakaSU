@@ -143,9 +143,10 @@ static int do_get_info(void __user *arg)
 
 #ifdef MODULE
     cmd.flags |= KSU_GET_INFO_FLAG_LKM;
-    if (ksu_bundled) {
-        cmd.flags |= KSU_GET_INFO_FLAG_BUNDLED;
-    }
+//  Do NOT report bundled, we doesn't use this flag, and this flag would let other manager show LKM update notice
+//    if (ksu_bundled) {
+//        cmd.flags |= KSU_GET_INFO_FLAG_BUNDLED;
+//    }
 #endif
     /*
      * Production release: Do not flag KSU_GET_INFO_FLAG_PR_BUILD to prevent

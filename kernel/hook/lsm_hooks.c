@@ -269,23 +269,6 @@ int ksu_register_setxattr_lsm_hook(void *data)
     return 0;
 }
 
-void ksu_unregister_setxattr_lsm_hook()
-{
-    struct security_operations *ops = (struct security_operations *)selinux_ops_addr;
-
-    if (ksu_orig_setxattr) {
-        ops->inode_setxattr = ksu_orig_setxattr;
-    }
-}
-
-void ksu_register_setxattr_lsm_hook()
-{
-    struct security_operations *ops = (struct security_operations *)selinux_ops_addr;
-
-    ksu_orig_setxattr = ops->inode_setxattr;
-    ops->inode_setxattr = ksu_handle_selinux_inode_setxattr;
-}
-
 #ifdef CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK
 static int ksu_unregister_file_permission(void *data)
 {
